@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>記憶配對遊戲</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', 'Arial', sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+  }
+  .container {
+    background: rgba(255,255,255,0.95);
+    border-radius: 30px;
+    padding: 30px;
+    max-width: 520px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    text-align: center;
+  }
+  h1 { font-size: 2em; color: #5a2d82; margin-bottom: 5px; }
+  .subtitle { color: #888; font-size: 0.95em; margin-bottom: 20px; }
+  .status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding: 10px 15px;
+    background: #f0e6ff;
+    border-radius: 15px;
+    font-size: 1.1em;
+    font-weight: bold;
+    color: #5a2d82;
+  }
+  .status-bar .pairs { color: #764ba2; }
+  .status-bar .moves { color: #e67e22; }
+  .btn {
+    background: #5a2d82;
+    color: #fff;
+    border: none;
+    padding: 8px 20px;
+    border-radius: 25px;
+    font-size: 1em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .btn:hover { background: #764ba2; transform: scale(1.05); }
+  .btn:active { transform: scale(0.95); }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 15px;
+  }
+  .card {
+    aspect-ratio: 1;
+    background: linear-gradient(145deg, #667eea, #764ba2);
+    border-radius: 15px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3em;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+    transition: 0.3s;
+    user-select: none;
+  }
+  .card:hover:not(.matched):not(.flipped) {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+  }
+  .card .icon { display: none; }
+  .card.flipped .icon { display: block; }
+  .card.flipped { background: #fff; box-shadow: 0 3px 10px rgba(0,0,0,0.1); cursor: default; }
+  .card.matched { background: #a8e6cf; cursor: default; animation: pop 0.4s ease; }
+  .card.matched .icon { display: block; }
+
+  @keyframes pop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+    100% { transform: scale(1); }
+  }
+  .overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.6);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+  }
+  .overlay.show { display: flex; }
+  .overlay-box {
+    background: #fff;
+    border-radius: 30px;
+    padding: 40px;
+    text-align: center;
+    max-width: 380px;
+    animation: pop 0.4s ease;
+  }
+  .overlay-box h2 { font-size: 2em; color: #5a2d82; margin-bottom: 10px; }
+  .overlay-box p { font-size: 1.1em; color: #666; margin-bottom: 20px; }
+  .overlay-box .big-icon { font-size: 4em; margin-bottom: 10px; }
+  .help-btn {
+    background: none;
+    border: 2px solid #764ba2;
+    color: #764ba2;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    font-size: 1em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+    line-height: 1;
+  }
+  .help-btn:hover { background: #764ba2; color: #fff; }
+  .help-content { text-align: left; font-size: 0.95em; color: #444; line-height: 1.8; }
+  .help-content li { margin-left: 20px; }
+  footer { color: #aaa; font-size: 0.8em; margin-top: 10px; }
+
+  @media (max-width: 480px) {
+    .container { padding: 20px; }
+    .grid { gap: 8px; }
+    .card { font-size: 2em; }
+    h1 { font-size: 1.5em; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🧠 記憶配對</h1>
+  <p class="subtitle">翻開卡片，找到相同的圖案！</p>
+
+  <div class="status-bar">
+    <span>配對: <span class="pairs" id="pairs">0</span> / 8</span>
+    <span>步數: <span class="moves" id="moves">0</span></span>
+    <button class="help-btn" onclick="showHelp()" title="遊戲說明">?</button>
+    <button class="btn" onclick="initGame()">重新開始</button>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <footer>點擊卡片翻面，配對成功會保持翻開</footer>
+</div>
+
+<div class="overlay" id="helpOverlay">
+  <div class="overlay-box" style="max-width:420px;">
+    <div class="big-icon">🧠</div>
+    <h2>遊戲說明</h2>
+    <div class="help-content">
+      <ol>
+        <li>點擊卡片將它翻開，記住上面的圖案</li>
+        <li>一次只能翻開兩張卡片</li>
+        <li>如果兩張圖案相同，配對成功，卡片會保持翻開</li>
+        <li>如果圖案不同，卡片會自動蓋回去</li>
+        <li>找出所有 <strong>8 組</strong> 配對即可過關</li>
+        <li>試試用越少的步數完成越好！</li>
+      </ol>
+    </div>
+    <br>
+    <button class="btn" onclick="closeHelp()">知道了</button>
+  </div>
+</div>
+
+<div class="overlay" id="winOverlay">
+  <div class="overlay-box">
+    <div class="big-icon">🎉</div>
+    <h2>恭喜你贏了！</h2>
+    <p id="winText"></p>
+    <button class="btn" onclick="closeOverlay(); initGame();">再玩一次</button>
+  </div>
+</div>
+
+<script>
+  const EMOJIS = ['🐶','🐱','🐼','🦊','🐸','🐵','🦄','🐙'];
+  let cards = [], flipped = [], matched = 0, moves = 0, lock = false;
+
+  function initGame() {
+    const grid = document.getElementById('grid');
+    grid.innerHTML = '';
+    flipped = []; matched = 0; moves = 0; lock = false;
+    document.getElementById('pairs').textContent = '0';
+    document.getElementById('moves').textContent = '0';
+    closeOverlay();
+
+    const shuffled = [...EMOJIS, ...EMOJIS].sort(() => Math.random() - 0.5);
+    cards = shuffled.map((emoji, idx) => {
+      const el = document.createElement('div');
+      el.className = 'card';
+      el.dataset.idx = idx;
+      el.dataset.emoji = emoji;
+      el.innerHTML = '<span class="icon">' + emoji + '</span>';
+      el.addEventListener('click', () => flipCard(idx));
+      grid.appendChild(el);
+      return el;
+    });
+  }
+
+  function flipCard(idx) {
+    if (lock) return;
+    const c = cards[idx];
+    if (c.classList.contains('flipped') || c.classList.contains('matched')) return;
+    c.classList.add('flipped');
+    flipped.push(idx);
+    if (flipped.length === 2) {
+      moves++;
+      document.getElementById('moves').textContent = moves;
+      checkMatch();
+    }
+  }
+
+  function checkMatch() {
+    lock = true;
+    const [a, b] = flipped;
+    const c1 = cards[a], c2 = cards[b];
+    if (c1.dataset.emoji === c2.dataset.emoji) {
+      c1.classList.add('matched');
+      c2.classList.add('matched');
+      matched++;
+      document.getElementById('pairs').textContent = matched;
+      flipped = [];
+      lock = false;
+      if (matched === EMOJIS.length) setTimeout(showWin, 500);
+    } else {
+      setTimeout(() => {
+        c1.classList.remove('flipped');
+        c2.classList.remove('flipped');
+        flipped = [];
+        lock = false;
+      }, 800);
+    }
+  }
+
+  function showWin() {
+    document.getElementById('winText').textContent = '你用了 ' + moves + ' 步完成所有配對！';
+    document.getElementById('winOverlay').classList.add('show');
+  }
+
+  function closeOverlay() {
+    document.getElementById('winOverlay').classList.remove('show');
+  }
+
+  function showHelp() {
+    document.getElementById('helpOverlay').classList.add('show');
+  }
+  function closeHelp() {
+    document.getElementById('helpOverlay').classList.remove('show');
+  }
+
+  initGame();
+</script>
+</body>
+</html>

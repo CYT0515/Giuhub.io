@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>打地鼠遊戲</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', 'Arial', sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+  }
+  .container {
+    background: rgba(255,255,255,0.95);
+    border-radius: 30px;
+    padding: 30px;
+    max-width: 480px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    text-align: center;
+  }
+  h1 { font-size: 2em; color: #c0392b; margin-bottom: 5px; }
+  .subtitle { color: #888; font-size: 0.95em; margin-bottom: 20px; }
+  .status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding: 10px 15px;
+    background: #ffe8e8;
+    border-radius: 15px;
+    font-size: 1.1em;
+    font-weight: bold;
+    color: #c0392b;
+  }
+  .status-bar .score { color: #e74c3c; font-size: 1.3em; }
+  .status-bar .timer { color: #e67e22; }
+  .btn {
+    background: #e74c3c;
+    color: #fff;
+    border: none;
+    padding: 8px 20px;
+    border-radius: 25px;
+    font-size: 1em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .btn:hover { background: #c0392b; transform: scale(1.05); }
+  .btn:active { transform: scale(0.95); }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    margin: 0 auto 15px;
+    max-width: 360px;
+  }
+  .hole {
+    aspect-ratio: 1;
+    background: #8B5E3C;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 4em;
+    cursor: pointer;
+    box-shadow: inset 0 8px 15px rgba(0,0,0,0.4), 0 4px 8px rgba(0,0,0,0.1);
+    transition: 0.15s;
+    user-select: none;
+  }
+  .hole.has-mole {
+    background: #c49a6c;
+    cursor: pointer;
+    animation: moleUp 0.2s ease;
+  }
+  .hole.hit {
+    background: #ff6b6b;
+    animation: hitPop 0.3s ease;
+  }
+  @keyframes moleUp {
+    0% { transform: scale(0.6); }
+    100% { transform: scale(1); }
+  }
+  @keyframes hitPop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+  }
+  .help-btn {
+    background: none;
+    border: 2px solid #c0392b;
+    color: #c0392b;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    font-size: 1em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+    line-height: 1;
+  }
+  .help-btn:hover { background: #c0392b; color: #fff; }
+  .help-content { text-align: left; font-size: 0.95em; color: #444; line-height: 1.8; }
+  .help-content li { margin-left: 20px; }
+  footer { color: #aaa; font-size: 0.8em; margin-top: 10px; }
+
+  @media (max-width: 480px) {
+    .container { padding: 20px; }
+    .grid { gap: 10px; }
+    .hole { font-size: 2.8em; }
+    h1 { font-size: 1.5em; }
+  }
+</style>
+</head>
+<body>
+<div class="overlay" id="helpOverlay">
+  <div class="overlay-box" style="max-width:420px;">
+    <div class="big-icon">🔨</div>
+    <h2>遊戲說明</h2>
+    <div class="help-content">
+      <ol>
+        <li>遊戲時間 <strong>30 秒</strong>，在時間內盡量得分</li>
+        <li>地鼠會隨機從洞裡冒出來</li>
+        <li>點擊地鼠即可得分，每打中一隻得 1 分</li>
+        <li>每次會有 1~2 隻地鼠同時出現</li>
+        <li>打錯位置（打到空孔）不會扣分</li>
+        <li>時間結束時會顯示你的總分數！</li>
+      </ol>
+    </div>
+    <br>
+    <button class="btn" onclick="closeHelp()">知道了</button>
+  </div>
+</div>
+
+<div class="container">
+  <h1>🔨 打地鼠</h1>
+  <p class="subtitle">敲擊地鼠，不要讓牠們跑掉！</p>
+
+  <div class="status-bar">
+    <span>得分: <span class="score" id="score">0</span></span>
+    <span class="timer" id="timer">⏱ 30s</span>
+    <button class="help-btn" onclick="showHelp()" title="遊戲說明">?</button>
+    <button class="btn" onclick="initGame()">重新開始</button>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <footer>點擊冒出來的地鼠得分，遊戲時間 30 秒</footer>
+</div>
+
+<script>
+  let holes = [], score = 0, timeLeft = 30, timer = null, moleInterval = null;
+  let active = false;
+
+  function initGame() {
+    const grid = document.getElementById('grid');
+    grid.innerHTML = '';
+    score = 0; timeLeft = 30; active = true;
+    document.getElementById('score').textContent = '0';
+    document.getElementById('timer').textContent = '⏱ 30s';
+    document.getElementById('timer').className = 'timer';
+    clearInterval(timer); clearInterval(moleInterval);
+
+    for (let i = 0; i < 9; i++) {
+      const el = document.createElement('div');
+      el.className = 'hole';
+      el.dataset.idx = i;
+      el.addEventListener('click', () => whack(i));
+      grid.appendChild(el);
+      holes[i] = el;
+    }
+    timer = setInterval(tick, 1000);
+    moleInterval = setInterval(spawn, 800);
+    spawn();
+  }
+
+  function tick() {
+    if (!active) return;
+    timeLeft--;
+    document.getElementById('timer').textContent = '⏱ ' + timeLeft + 's';
+    if (timeLeft <= 5) document.getElementById('timer').style.color = '#e74c3c';
+    if (timeLeft <= 0) endGame();
+  }
+
+  function spawn() {
+    if (!active) return;
+    holes.forEach(h => h.classList.remove('has-mole'));
+    const count = 1 + Math.floor(Math.random() * 2);
+    const idxs = [];
+    while (idxs.length < count) {
+      const r = Math.floor(Math.random() * 9);
+      if (!idxs.includes(r)) idxs.push(r);
+    }
+    idxs.forEach(i => holes[i].classList.add('has-mole'));
+  }
+
+  function whack(idx) {
+    if (!active) return;
+    const h = holes[idx];
+    if (!h.classList.contains('has-mole')) return;
+    h.classList.remove('has-mole');
+    h.classList.add('hit');
+    setTimeout(() => h.classList.remove('hit'), 300);
+    score++;
+    document.getElementById('score').textContent = score;
+  }
+
+  function endGame() {
+    active = false;
+    clearInterval(timer); clearInterval(moleInterval);
+    holes.forEach(h => h.classList.remove('has-mole'));
+    alert('⏰ 時間到！你得了 ' + score + ' 分！');
+  }
+
+  function showHelp() {
+    document.getElementById('helpOverlay').classList.add('show');
+  }
+  function closeHelp() {
+    document.getElementById('helpOverlay').classList.remove('show');
+  }
+
+  initGame();
+</script>
+</body>
+</html>

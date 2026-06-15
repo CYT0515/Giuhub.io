@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>兒童遊戲三合一套餐</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', 'Arial', sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+  }
+  .container {
+    background: rgba(255,255,255,0.95);
+    border-radius: 30px;
+    padding: 25px;
+    max-width: 650px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    text-align: center;
+  }
+  h1 { font-size: 1.8em; color: #5a2d82; margin-bottom: 5px; }
+
+  /* ---- tabs ---- */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    justify-content: center;
+  }
+  .tab {
+    flex: 1;
+    max-width: 140px;
+    padding: 10px 0;
+    border: none;
+    border-radius: 15px;
+    font-size: 1em;
+    font-weight: bold;
+    cursor: pointer;
+    background: #e8dff5;
+    color: #5a2d82;
+    transition: 0.2s;
+  }
+  .tab:hover { background: #d5c4e8; }
+  .tab.active { background: #5a2d82; color: #fff; }
+
+  /* ---- game panels ---- */
+  .game-panel { display: none; }
+  .game-panel.active { display: block; }
+  .subtitle { color: #888; font-size: 0.9em; margin-bottom: 15px; }
+
+  .status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    padding: 10px 15px;
+    background: #f0e6ff;
+    border-radius: 15px;
+    font-size: 1em;
+    font-weight: bold;
+    color: #5a2d82;
+  }
+  .btn {
+    background: #5a2d82;
+    color: #fff;
+    border: none;
+    padding: 8px 20px;
+    border-radius: 25px;
+    font-size: 1em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .btn:hover { background: #764ba2; transform: scale(1.05); }
+  .btn:active { transform: scale(0.95); }
+  .btn-sm { padding: 5px 14px; font-size: 0.85em; }
+  footer {
+    color: #aaa;
+    font-size: 0.78em;
+    margin-top: 12px;
+  }
+
+  /* ============ GAME 1 : 記憶配對 ============ */
+  .grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .card {
+    aspect-ratio: 1;
+    background: linear-gradient(145deg, #667eea, #764ba2);
+    border-radius: 15px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3em;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+    transition: 0.3s;
+    user-select: none;
+  }
+  .card:hover:not(.matched):not(.flipped) {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+  }
+  .card .icon { display: none; }
+  .card.flipped .icon { display: block; }
+  .card.flipped { background: #fff; box-shadow: 0 3px 10px rgba(0,0,0,0.1); cursor: default; }
+  .card.matched { background: #a8e6cf; cursor: default; animation: pop 0.4s ease; }
+  .card.matched .icon { display: block; }
+
+  @keyframes pop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+    100% { transform: scale(1); }
+  }
+
+  .overlay {
+    position: fixed;
+    top:0;left:0;right:0;bottom:0;
+    background: rgba(0,0,0,0.6);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+  }
+  .overlay.show { display: flex; }
+  .overlay-box {
+    background: #fff;
+    border-radius: 30px;
+    padding: 40px;
+    text-align: center;
+    max-width: 380px;
+    animation: pop 0.4s ease;
+  }
+  .overlay-box h2 { font-size: 2em; color: #5a2d82; margin-bottom: 10px; }
+  .overlay-box p { font-size: 1.1em; color: #666; margin-bottom: 20px; }
+  .overlay-box .big-icon { font-size: 4em; margin-bottom: 10px; }
+
+  /* ============ GAME 2 : 打地鼠 ============ */
+  .mole-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    margin-bottom: 15px;
+    max-width: 400px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .hole {
+    aspect-ratio: 1;
+    background: #8B5E3C;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 4em;
+    cursor: pointer;
+    box-shadow: inset 0 8px 15px rgba(0,0,0,0.4), 0 4px 8px rgba(0,0,0,0.1);
+    transition: 0.15s;
+    user-select: none;
+    position: relative;
+  }
+  .hole.has-mole {
+    background: #c49a6c;
+    cursor: pointer;
+    animation: moleUp 0.2s ease;
+  }
+  .hole.hit {
+    background: #ff6b6b;
+    animation: hitPop 0.3s ease;
+  }
+  @keyframes moleUp {
+    0% { transform: scale(0.6); }
+    100% { transform: scale(1); }
+  }
+  @keyframes hitPop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+  }
+  .score-red { color: #e74c3c; }
+  .time-warn { color: #e67e22; }
+
+  /* ============ GAME 3 : 圈圈叉叉 ============ */
+  .ttt-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    max-width: 320px;
+    margin: 0 auto 15px;
+  }
+  .ttt-cell {
+    aspect-ratio: 1;
+    background: #f5f0ff;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3.5em;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+    transition: 0.15s;
+    user-select: none;
+  }
+  .ttt-cell:hover:empty { background: #ede4ff; }
+  .ttt-cell.x { color: #667eea; }
+  .ttt-cell.o { color: #e74c3c; }
+  .ttt-cell.win-cell { background: #a8e6cf; animation: pop 0.4s ease; }
+
+  @media (max-width: 480px) {
+    .container { padding: 18px; }
+    .grid-4 { gap: 8px; }
+    .card { font-size: 2em; }
+    .mole-grid { gap: 10px; }
+    .hole { font-size: 2.8em; }
+    .ttt-cell { font-size: 2.5em; }
+    h1 { font-size: 1.4em; }
+    .tab { font-size: 0.85em; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>🎮 兒童遊戲</h1>
+
+  <div class="tabs">
+    <button class="tab active" data-game="0">🧠 記憶配對</button>
+    <button class="tab" data-game="1">🔨 打地鼠</button>
+    <button class="tab" data-game="2">⭕ 圈圈叉叉</button>
+  </div>
+
+  <!-- ============ GAME 1 : 記憶配對 ============ -->
+  <div class="game-panel active" id="panel0">
+    <p class="subtitle">翻開卡片，找到相同的圖案！</p>
+    <div class="status-bar">
+      <span>配對: <span id="g1-pairs">0</span> / 8</span>
+      <span>步數: <span id="g1-moves">0</span></span>
+      <button class="btn btn-sm" onclick="g1Init()">重新開始</button>
+    </div>
+    <div class="grid-4" id="g1-grid"></div>
+    <footer>點卡片翻面，配對成功會保持翻開</footer>
+  </div>
+
+  <!-- ============ GAME 2 : 打地鼠 ============ -->
+  <div class="game-panel" id="panel1">
+    <p class="subtitle">敲擊地鼠，不要讓牠們跑掉！</p>
+    <div class="status-bar">
+      <span>得分: <span class="score-red" id="g2-score">0</span></span>
+      <span class="time-warn" id="g2-timer">⏱ 30s</span>
+      <button class="btn btn-sm" onclick="g2Init()">重新開始</button>
+    </div>
+    <div class="mole-grid" id="g2-grid"></div>
+    <footer>點擊冒出來的地鼠得分，遊戲時間 30 秒</footer>
+  </div>
+
+  <!-- ============ GAME 3 : 圈圈叉叉 ============ -->
+  <div class="game-panel" id="panel2">
+    <p class="subtitle">你玩 ⭕，電腦玩 ❌，連成一線就贏！</p>
+    <div class="status-bar">
+      <span id="g3-turn">你的回合</span>
+      <span id="g3-result"></span>
+      <button class="btn btn-sm" onclick="g3Init()">重新開始</button>
+    </div>
+    <div class="ttt-grid" id="g3-grid"></div>
+    <footer>點空格下棋，電腦會自動回應</footer>
+  </div>
+
+</div>
+
+<!-- win overlay for game 1 -->
+<div class="overlay" id="g1-overlay">
+  <div class="overlay-box">
+    <div class="big-icon">🎉</div>
+    <h2>恭喜你贏了！</h2>
+    <p id="g1-win-text"></p>
+    <button class="btn" onclick="g1CloseOverlay(); g1Init();">再玩一次</button>
+  </div>
+</div>
+
+<script>
+  /* ==========================================================
+     TAB SWITCHING
+     ========================================================== */
+  const panels = [null, null, null];
+  const tabs = document.querySelectorAll('.tab');
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      document.querySelectorAll('.game-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('panel' + i).classList.add('active');
+    });
+  });
+
+  /* ==========================================================
+     GAME 1 : 記憶配對
+     ========================================================== */
+  (function(){
+    const EMOJIS = ['🐶','🐱','🐼','🦊','🐸','🐵','🦄','🐙'];
+    let cards = [], flipped = [], matched = 0, moves = 0, lock = false;
+
+    window.g1Init = function() {
+      const grid = document.getElementById('g1-grid');
+      grid.innerHTML = '';
+      flipped = []; matched = 0; moves = 0; lock = false;
+      document.getElementById('g1-pairs').textContent = '0';
+      document.getElementById('g1-moves').textContent = '0';
+      g1CloseOverlay();
+
+      const shuffled = [...EMOJIS, ...EMOJIS].sort(() => Math.random() - 0.5);
+      cards = shuffled.map((emoji, idx) => {
+        const el = document.createElement('div');
+        el.className = 'card';
+        el.dataset.idx = idx;
+        el.dataset.emoji = emoji;
+        el.innerHTML = '<span class="icon">' + emoji + '</span>';
+        el.addEventListener('click', () => g1Flip(idx));
+        grid.appendChild(el);
+        return el;
+      });
+    };
+
+    function g1Flip(idx) {
+      if (lock) return;
+      const c = cards[idx];
+      if (c.classList.contains('flipped') || c.classList.contains('matched')) return;
+      c.classList.add('flipped');
+      flipped.push(idx);
+      if (flipped.length === 2) {
+        moves++;
+        document.getElementById('g1-moves').textContent = moves;
+        g1Check();
+      }
+    }
+
+    function g1Check() {
+      lock = true;
+      const [a, b] = flipped;
+      const c1 = cards[a], c2 = cards[b];
+      if (c1.dataset.emoji === c2.dataset.emoji) {
+        c1.classList.add('matched');
+        c2.classList.add('matched');
+        matched++;
+        document.getElementById('g1-pairs').textContent = matched;
+        flipped = [];
+        lock = false;
+        if (matched === EMOJIS.length) setTimeout(g1ShowWin, 500);
+      } else {
+        setTimeout(() => {
+          c1.classList.remove('flipped');
+          c2.classList.remove('flipped');
+          flipped = [];
+          lock = false;
+        }, 800);
+      }
+    }
+
+    function g1ShowWin() {
+      document.getElementById('g1-win-text').textContent = '你用了 ' + moves + ' 步完成所有配對！';
+      document.getElementById('g1-overlay').classList.add('show');
+    }
+    window.g1CloseOverlay = function() {
+      document.getElementById('g1-overlay').classList.remove('show');
+    };
+  })();
+
+  /* ==========================================================
+     GAME 2 : 打地鼠
+     ========================================================== */
+  (function(){
+    let holes = [], score = 0, timeLeft = 30, timer = null, moleInterval = null;
+    let active = false;
+
+    window.g2Init = function() {
+      const grid = document.getElementById('g2-grid');
+      grid.innerHTML = '';
+      score = 0; timeLeft = 30; active = true;
+      document.getElementById('g2-score').textContent = '0';
+      document.getElementById('g2-timer').textContent = '⏱ 30s';
+      document.getElementById('g2-timer').className = 'time-warn';
+      clearInterval(timer); clearInterval(moleInterval);
+
+      for (let i = 0; i < 9; i++) {
+        const el = document.createElement('div');
+        el.className = 'hole';
+        el.dataset.idx = i;
+        el.addEventListener('click', () => g2Whack(i));
+        grid.appendChild(el);
+        holes[i] = el;
+      }
+      timer = setInterval(g2Tick, 1000);
+      moleInterval = setInterval(g2Spawn, 800);
+      g2Spawn();
+    };
+
+    function g2Tick() {
+      if (!active) return;
+      timeLeft--;
+      document.getElementById('g2-timer').textContent = '⏱ ' + timeLeft + 's';
+      if (timeLeft <= 5) document.getElementById('g2-timer').className = 'score-red';
+      if (timeLeft <= 0) g2End();
+    }
+
+    function g2Spawn() {
+      if (!active) return;
+      holes.forEach(h => h.classList.remove('has-mole'));
+      const count = 1 + Math.floor(Math.random() * 2);
+      const idxs = [];
+      while (idxs.length < count) {
+        const r = Math.floor(Math.random() * 9);
+        if (!idxs.includes(r)) idxs.push(r);
+      }
+      idxs.forEach(i => holes[i].classList.add('has-mole'));
+    }
+
+    window.g2Whack = function(idx) {
+      if (!active) return;
+      const h = holes[idx];
+      if (!h.classList.contains('has-mole')) return;
+      h.classList.remove('has-mole');
+      h.classList.add('hit');
+      setTimeout(() => h.classList.remove('hit'), 300);
+      score++;
+      document.getElementById('g2-score').textContent = score;
+    };
+
+    function g2End() {
+      active = false;
+      clearInterval(timer); clearInterval(moleInterval);
+      holes.forEach(h => h.classList.remove('has-mole'));
+      alert('⏰ 時間到！你得了 ' + score + ' 分！');
+    }
+  })();
+
+  /* ==========================================================
+     GAME 3 : 圈圈叉叉 (vs AI)
+     ========================================================== */
+  (function(){
+    let board = [], turn = 'player', gameOver = false;
+
+    window.g3Init = function() {
+      board = Array(9).fill(null);
+      turn = 'player';
+      gameOver = false;
+      document.getElementById('g3-turn').textContent = '你的回合';
+      document.getElementById('g3-result').textContent = '';
+
+      const grid = document.getElementById('g3-grid');
+      grid.innerHTML = '';
+      for (let i = 0; i < 9; i++) {
+        const el = document.createElement('div');
+        el.className = 'ttt-cell';
+        el.dataset.idx = i;
+        el.addEventListener('click', () => g3Move(i));
+        grid.appendChild(el);
+      }
+    };
+
+    function g3Render() {
+      const cells = document.querySelectorAll('#g3-grid .ttt-cell');
+      cells.forEach((el, i) => {
+        el.textContent = board[i] || '';
+        el.className = 'ttt-cell';
+        if (board[i] === 'X') el.classList.add('x');
+        if (board[i] === 'O') el.classList.add('o');
+      });
+      // highlight winning line
+      const win = g3Winner();
+      if (win) {
+        const cells2 = document.querySelectorAll('#g3-grid .ttt-cell');
+        win.line.forEach(i => cells2[i].classList.add('win-cell'));
+      }
+    }
+
+    function g3Winner() {
+      const lines = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+      ];
+      for (const line of lines) {
+        const [a,b,c] = line;
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+          return { player: board[a], line };
+        }
+      }
+      return null;
+    }
+
+    window.g3Move = function(idx) {
+      if (gameOver || turn !== 'player' || board[idx]) return;
+      board[idx] = 'O';
+      g3Render();
+
+      const w = g3Winner();
+      if (w) { g3End(w); return; }
+      if (board.every(Boolean)) { g3Draw(); return; }
+
+      turn = 'ai';
+      document.getElementById('g3-turn').textContent = '電腦思考中...';
+      setTimeout(g3AI, 400);
+    };
+
+    function g3AI() {
+      // pick random available
+      const avail = board.map((v,i) => v === null ? i : null).filter(v => v !== null);
+      const idx = avail[Math.floor(Math.random() * avail.length)];
+      board[idx] = 'X';
+      g3Render();
+
+      const w = g3Winner();
+      if (w) { g3End(w); return; }
+      if (board.every(Boolean)) { g3Draw(); return; }
+
+      turn = 'player';
+      document.getElementById('g3-turn').textContent = '你的回合 (⭕)';
+    }
+
+    function g3End(w) {
+      gameOver = true;
+      const el = document.getElementById('g3-result');
+      if (w.player === 'O') {
+        el.textContent = '🎉 你贏了！';
+        document.getElementById('g3-turn').textContent = '';
+      } else {
+        el.textContent = '💻 電腦贏了！';
+        document.getElementById('g3-turn').textContent = '';
+      }
+    }
+
+    function g3Draw() {
+      gameOver = true;
+      document.getElementById('g3-result').textContent = '🤝 平手！';
+      document.getElementById('g3-turn').textContent = '';
+    }
+  })();
+
+  /* ---- auto init all games ---- */
+  g1Init();
+  g2Init();
+  g3Init();
+</script>
+</body>
+</html>
